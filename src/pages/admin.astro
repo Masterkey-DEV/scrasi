@@ -1,0 +1,182 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+import { ADMIN } from '../config';
+
+const productos = (await getCollection('productos')).sort(
+  (a, b) =>
+    new Date(b.data.exportado || 0).getTime() - new Date(a.data.exportado || 0).getTime()
+);
+
+// Datos completos del vendedor (solo para este panel privado)
+const datos = productos.map((p) => {
+  const folder = p.id.replace(/\/producto$/, '');
+  return {
+    slug: folder,
+    titulo: p.data.titulo,
+    itemId: p.data.itemId,
+    urlOriginal: p.data.urlOriginal,
+    precio: p.data.precio,
+    imagenes: p.data.imagenes.length,
+    caracteristicas: p.data.caracteristicas.length,
+    especificaciones: Object.keys(p.data.especificaciones).length,
+    exportado: p.data.exportado
+  };
+});
+---
+
+<Layout title="Panel de gestión">
+  <div class="mx-auto max-w-6xl px-4 py-10">
+    <!-- Puerta de acceso -->
+    <div id="gate" class="mx-auto max-w-sm rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+      <p class="text-4xl">🔐</p>
+      <h1 class="mt-2 text-xl font-bold text-slate-900">Acceso vendedor</h1>
+      <p class="mt-1 text-sm text-slate-500">Introduce tu contraseña para ver los datos de gestión.</p>
+      <form id="loginForm" class="mt-4 flex gap-2">
+        <input
+          id="passwordInput"
+          type="password"
+          placeholder="Contraseña"
+          autocomplete="current-password"
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+        />
+        <button
+          type="submit"
+          class="shrink-0 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-emerald-700"
+        >
+          Entrar
+        </button>
+      </form>
+      <p id="loginError" class="mt-2 text-sm font-medium text-red-600"></p>
+    </div>
+
+    <!-- Panel -->
+    <div id="panel" class="hidden">
+      <div class="mb-6 flex items-center justify-between">
+        <h1 class="text-2xl font-extrabold text-slate-900">📊 Gestión de productos</h1>
+        <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+          {datos.length} producto(s)
+        </span>
+      </div>
+
+      <!-- Resumen -->
+      <div id="stats" class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4"></div>
+
+      <!-- Tabla completa -->
+      <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <table class="w-full min-w-[1000px] text-left text-sm">
+          <thead class="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+            <tr>
+              <th class="px-4 py-3">Producto</th>
+              <th class="px-4 py-3">Precio orig.</th>
+              <th class="px-4 py-3">TRM</th>
+              <th class="px-4 py-3">Com. cambio</th>
+              <th class="px-4 py-3">Com. eBay</th>
+              <th class="px-4 py-3">Envío</th>
+              <th class="px-4 py-3">Costo total</th>
+              <th class="px-4 py-3">Margen</th>
+              <th class="px-4 py-3">Precio público</th>
+              <th class="px-4 py-3">Link eBay</th>
+              <th class="px-4 py-3">Fecha</th>
+            </tr>
+          </thead>
+          <tbody id="tabla"></tbody>
+        </table>
+      </div>
+
+      <div class="mt-4 flex items-center justify-between">
+        <a href="/" class="text-sm text-slate-500 transition hover:text-emerald-700">← Volver a la tienda</a>
+        <button id="logoutBtn" class="text-sm font-semibold text-red-600 hover:underline">Cerrar sesión</button>
+      </div>
+
+      <p class="mt-6 text-xs text-slate-400">
+        Nota: la protección es básica (contraseña en el navegador). Para datos 100 % privados,
+        aloja el sitio con autenticación de servidor.
+      </p>
+    </div>
+  </div>
+</Layout>
+
+<script define:vars={{ hash: ADMIN.passwordHash, datos }}>
+  const sha256 = async (texto) => {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  };
+  const fmt = (n) => (n || 0).toLocaleString('es-CO');
+
+  const gate = document.getElementById('gate');
+  const panel = document.getElementById('panel');
+  const mostrarPanel = () => {
+    gate.classList.add('hidden');
+    panel.classList.remove('hidden');
+  };
+
+  if (!hash || sessionStorage.getItem('admin_ok') === '1') mostrarPanel();
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const h = await sha256(document.getElementById('passwordInput').value);
+    if (h === hash) {
+      sessionStorage.setItem('admin_ok', '1');
+      mostrarPanel();
+    } else {
+      document.getElementById('loginError').textContent = 'Contraseña incorrecta';
+    }
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    sessionStorage.removeItem('admin_ok');
+    location.reload();
+  });
+
+  // Resumen del vendedor
+  const totalCosto = datos.reduce((s, d) => s + (d.precio.subtotal || 0), 0);
+  const totalFinal = datos.reduce((s, d) => s + (d.precio.final || 0), 0);
+  const stats = [
+    { label: 'Productos', valor: String(datos.length) },
+    { label: 'Costo total', valor: '$' + fmt(totalCosto) },
+    { label: 'Ganancia esperada', valor: '$' + fmt(totalFinal - totalCosto) },
+    { label: 'Ventas potenciales', valor: '$' + fmt(totalFinal) }
+  ];
+  document.getElementById('stats').innerHTML = stats
+    .map(
+      (s) => `
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">${s.label}</p>
+        <p class="mt-1 text-xl font-extrabold text-slate-900">${s.valor}</p>
+      </div>`
+    )
+    .join('');
+
+  // Tabla de productos con TODOS los datos
+  document.getElementById('tabla').innerHTML = datos
+    .map((d) => {
+      const original =
+        d.precio.moneda === 'USD' || d.precio.moneda === 'EUR'
+          ? `${d.precio.moneda} ${d.precio.original ?? 0}`
+          : `$ ${fmt(d.precio.original)}`;
+      const fecha = d.exportado ? new Date(d.exportado).toLocaleDateString('es-CO') : '—';
+      return `
+      <tr class="border-t border-slate-100 align-top hover:bg-slate-50">
+        <td class="max-w-[280px] px-4 py-3">
+          <a href="/producto/${d.slug}" class="line-clamp-2 font-semibold text-slate-800 hover:text-emerald-700">${d.titulo}</a>
+          <p class="mt-0.5 text-[11px] text-slate-400">#${d.itemId || '—'} · ${d.imagenes} imgs · ${d.caracteristicas} etiquetas</p>
+        </td>
+        <td class="px-4 py-3 whitespace-nowrap">${original}</td>
+        <td class="px-4 py-3 whitespace-nowrap">${d.precio.moneda !== 'COP' ? fmt(d.precio.trm) : '—'}</td>
+        <td class="px-4 py-3 whitespace-nowrap">$${fmt(d.precio.comisionCambioCOP)}</td>
+        <td class="px-4 py-3 whitespace-nowrap">$${fmt(d.precio.comisionesEbayCOP)}</td>
+        <td class="px-4 py-3 whitespace-nowrap">$${fmt(d.precio.envio)}</td>
+        <td class="px-4 py-3 whitespace-nowrap font-semibold text-slate-900">$${fmt(d.precio.subtotal)}</td>
+        <td class="px-4 py-3 whitespace-nowrap">
+          <span class="rounded-lg bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">+${d.precio.gananciaPct}%</span>
+        </td>
+        <td class="px-4 py-3 whitespace-nowrap font-extrabold text-emerald-700">$${fmt(d.precio.final)}</td>
+        <td class="px-4 py-3 whitespace-nowrap">
+          ${d.urlOriginal ? `<a href="${d.urlOriginal}" target="_blank" rel="noopener" class="font-semibold text-blue-600 hover:underline">Abrir ↗</a>` : '—'}
+        </td>
+        <td class="px-4 py-3 whitespace-nowrap text-slate-500">${fecha}</td>
+      </tr>`;
+    })
+    .join('');
+</script>

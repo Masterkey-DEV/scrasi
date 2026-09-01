@@ -1,0 +1,32 @@
+{
+  "slug": "ejemplo",
+  "titulo": "Portátil Dell XPS 13 Táctil — Intel i7, 16GB RAM, SSD 512GB",
+  "precio": {
+    "original": 250,
+    "moneda": "USD",
+    "trm": 3900,
+    "baseCOP": 975000,
+    "comisionCambioPct": 3.5,
+    "comisionCambioCOP": 34125,
+    "comisionesEbayPct": 10,
+    "comisionesEbayCOP": 97500,
+    "envio": 100000,
+    "subtotal": 1206625,
+    "gananciaPct": 40,
+    "final": 1689275
+  },
+  "imagenes": ["imagen_01.jpg", "imagen_02.jpg"],
+  "descripcion": "Descripción del producto: Portátil Dell XPS 13 Táctil\n\nCaracterísticas destacadas:\n- Pantalla táctil\n- Almacenamiento SSD\n\nEspecificaciones:\n- Marca: Dell\n- Procesador: Intel Core i7\n- RAM: 16 GB\n\nDetalles adicionales:\nEste portátil tiene pantalla táctil y SSD de 512GB con excelente batería. Producto en excelente estado, ideal para uso personal o profesional.",
+  "caracteristicas": ["Pantalla táctil ✓", "Almacenamiento SSD ✓", "Marca: Dell", "Procesador: Intel Core i7", "RAM: 16 GB"],
+  "especificaciones": {
+    "Marca": "Dell",
+    "Modelo": "XPS 13",
+    "Pantalla": "Táctil 13.3\"",
+    "Procesador": "Intel Core i7",
+    "RAM": "16 GB",
+    "Almacenamiento": "SSD 512 GB"
+  },
+  "urlOriginal": "https://www.ebay.com/itm/123456789",
+  "itemId": "123456789",
+  "exportado": "2026-08-31T10:00:00.000Z"
+}

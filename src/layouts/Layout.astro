@@ -1,0 +1,56 @@
+---
+import { TIENDA } from '../config';
+interface Props {
+  title?: string;
+  description?: string;
+}
+const { title, description } = Astro.props;
+const pageTitle = title ? `${title} · ${TIENDA.nombre}` : TIENDA.nombre;
+const pageDescription = description || TIENDA.descripcion;
+---
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles/global.css" />
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
+      <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+        <a href="/" class="flex items-center gap-2 text-lg font-extrabold tracking-tight text-slate-900">
+          <span class="grid h-9 w-9 place-items-center rounded-xl bg-emerald-600 text-white">🛍️</span>
+          {TIENDA.nombre}
+        </a>
+        <nav class="flex items-center gap-6 text-sm font-medium text-slate-600">
+          <a href="/" class="transition hover:text-emerald-700">Inicio</a>
+          <a href="/#productos" class="transition hover:text-emerald-700">Productos</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    <footer class="border-t border-slate-200 bg-white">
+      <div class="mx-auto max-w-6xl px-4 py-8 text-center text-sm text-slate-500">
+        <p class="font-semibold text-slate-700">{TIENDA.nombre}</p>
+        <p class="mt-1">{TIENDA.descripcion}</p>
+        <p class="mt-3 text-xs text-slate-400">
+          © {new Date().getFullYear()} — Todos los derechos reservados
+          · <a href="/admin" class="text-slate-300 transition hover:text-emerald-600">Acceso vendedor</a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
